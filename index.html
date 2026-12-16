@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>阿茂研发 · 手机跑圈计圈</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <h1>🏃 阿茂研发 · 手机跑圈计圈</h1>
+  <span class="ver" id="ver">v2.9</span>
+  <button id="btnHelp" class="helpbtn" aria-label="怎么用">?</button>
+</header>
+
+<main>
+  <!-- ① 名单 -->
+  <section class="page on" id="page-roster">
+    <div class="pad">
+      <div class="stat" style="margin-bottom:12px">
+        <div><b id="stTotal">0</b><span>名单人数</span></div>
+        <div><b id="stBound">0</b><span>已拍脸</span></div>
+        <div><b id="stNo">0</b><span>待拍脸</span></div>
+      </div>
+
+      <div class="card">
+        <h2>粘贴名单（每行：学号,班级,姓名,性别）</h2>
+        <textarea id="bulk" placeholder="20230101,初三(1)班,张三,男&#10;20230102,初三(1)班,李四,女"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btnImport">导入名单</button>
+          <button class="btn sec" id="btnSample">填示例</button>
+        </div>
+        <p class="hint">顺序是 <b>学号、班级、姓名、性别</b>，从 Excel 复制四列直接粘进来。逗号、空格、制表符都能认；也可以只写「学号,姓名」两列。重复学号自动跳过。</p>
+      </div>
+
+      <div class="card">
+        <h2>名单（<span id="rosterCount">0</span> 人）</h2>
+        <div id="rosterBox"><div class="empty">还没有名单，先在上面粘贴导入</div></div>
+        <button class="btn sec" id="btnClearRoster" style="margin-top:10px">清空全部名单</button>
+      </div>
+      <button class="btn next" data-go="enroll">下一步 ② 拍脸 · 给每个学生拍张脸 ›</button>
+    </div>
+  </section>
+
+  <!-- ② 拍脸 -->
+  <section class="page" id="page-enroll">
+    <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="card" style="margin:0">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:12px;color:#7f968a">当前这位</div>
+            <div style="font-size:17px;font-weight:700" id="enName">—</div>
+            <div style="font-size:12px;color:#7f968a" id="enMeta">先导入名单</div>
+          </div>
+          <div style="text-align:right">
+            <div class="big" id="enProg">0/0</div>
+            <div style="font-size:11px;color:#7f968a">已拍 / 总数</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage off" id="enStage">
+        <video id="camEn" playsinline webkit-playsinline muted autoplay></video>
+        <div id="enMask"></div>
+        <div id="enHint">把脸放进框里</div>
+        <div id="count"><b>3</b><span>站好别动，倒数完自动拍</span></div>
+        <div class="badge" id="enBadge">相机未开</div>
+        <div class="camerr" id="enErr"><b>相机打不开</b><span id="enErrMsg"></span><button id="btnEnRetry">再试一次</button></div>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="btnEnCam">开启相机</button>
+        <button class="btn sec" id="btnEnSkip">这位跳过</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sec mode on" id="btnModeAuto">自动 · 倒数 3 秒</button>
+        <button class="btn sec mode" id="btnModeManual">手动 · 我自己按</button>
+      </div>
+      <button class="btn" id="btnEnShoot" style="display:none;margin-top:8px">📸 现在就拍</button>
+      <button class="btn sec" id="btnEnForce" style="display:none">是我本人，照样用</button>
+      <p class="hint" style="margin:0">把脸填满中间的椭圆框，框变绿就说明大小合适了；太暗、有点糊、画面里不止一张脸都会提示重来。拍成功自动跳下一位。</p>
+      <button class="btn sec" id="btnEnRetake">重拍当前这位</button>
+      <button class="btn next" data-go="lap">下一步 ③ 计圈 · 手机架到跑道边 ›</button>
+    </div>
+  </section>
+
+  <!-- ③ 计圈 -->
+  <section class="page" id="page-lap">
+    <div id="lapStage">
+      <video id="camLap" playsinline webkit-playsinline muted autoplay></video>
+      <div id="grabMask"></div>
+      <canvas id="lapDraw" width="640" height="640"></canvas>
+      <div id="lapCount"><b>3</b><span>3 秒后开始识别，请退到旁边</span></div>
+      <div class="camerr" id="lapErr"><b>相机打不开</b><span id="lapErrMsg"></span><button id="btnLapRetry">再试一次</button></div>
+      <div id="lapOverlay">
+        <div id="lapTop">
+          <span class="badge" style="position:static" id="lapBadge">未开始</span>
+          <span id="lapFps" class="muted">—</span>
+          <span style="flex:1"></span>
+          <span id="lapClock" class="muted">00:00:00</span>
+        </div>
+        <div id="lapList"><div class="muted" style="padding:6px 0">还没有人跑过圈</div></div>
+      </div>
+    </div>
+    <div class="lapcfg">
+      <label for="lapClass">只认</label>
+      <select id="lapClass"><option value="">全部学生</option></select>
+      <label for="lapTarget">目标</label>
+      <input id="lapTarget" type="number" inputmode="numeric" min="0" max="99" value="0">
+      <span class="lapcfg-tip">圈</span>
+    </div>
+    <div class="startbar">
+      <button class="btn" id="btnLapCam">▶ 开始计圈</button>
+      <button class="btn sec" id="btnLapClear" style="flex:0 0 92px">清本次</button>
+    </div>
+  </section>
+
+  <!-- ④ 数据 -->
+  <section class="page" id="page-data">
+    <div class="pad">
+      <div class="card">
+        <h2>导出这一节课的成绩</h2>
+        <button class="btn" id="btnCsv">导出 Excel（CSV）</button>
+        <p class="hint">两段内容：①明细（谁第几圈、几点几分）②汇总（每人圈数 + 排名）。电脑上用 Excel 直接打开。</p>
+      </div>
+      <div class="card">
+        <h2>手动补圈</h2>
+        <p class="hint" style="margin:0 0 8px">漏记了就在这儿补：点「＋」加一圈，点错了点「−」退回去。</p>
+        <div id="fixBox"><div class="muted" style="font-size:13px">还没有名单</div></div>
+      </div>
+      <div class="card">
+        <h2>备份 / 换手机</h2>
+        <div class="row">
+          <button class="btn sec" id="btnBackup">备份数据</button>
+          <button class="btn sec" id="btnRestore">恢复数据</button>
+        </div>
+        <input type="file" id="fileRestore" accept="application/json" style="display:none">
+        <p class="hint">数据只存在这部手机的浏览器里。换手机、清缓存之前，一定要先「备份数据」存一份 JSON。</p>
+      </div>
+      <div class="card">
+        <h2>参数</h2>
+        <label style="font-size:12px;color:#7f968a">冷却时间（秒，同一个人多久内不重复记圈）</label>
+        <input id="cfgCool" type="number" value="30" inputmode="numeric" style="margin:6px 0 10px">
+        <label style="font-size:12px;color:#7f968a">比对严格度：数字越小越严（认错人往小调，漏记往大调）</label>
+        <input id="cfgThr" type="number" step="0.01" value="0.45" inputmode="decimal" style="margin:6px 0 10px">
+        <button class="btn sec" id="btnSaveCfg">保存参数</button>
+      </div>
+      <div class="card">
+        <h2>关于</h2>
+        <p class="hint" style="margin:0">
+          纯网页版：模型和名单都在这部手机里，不上传任何服务器。<br>
+          建议「添加到主屏幕」，下次点图标直接进；运行时不要锁屏、不要切到别的 App。
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-page="roster" class="on"><span class="ic">📋</span><i class="sq">1</i>名单</button>
+  <button data-page="enroll"><span class="ic">📸</span><i class="sq">2</i>拍脸</button>
+  <button data-page="lap"><span class="ic">🏁</span><i class="sq">3</i>计圈</button>
+  <button data-page="data"><span class="ic">📤</span><i class="sq">4</i>数据</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- 第一次打开时的说明书 -->
+<div id="help">
+  <div class="helpbox">
+    <h3>四步，第一节课就能用</h3>
+    <ol>
+      <li><b>录名单</b> —「📋 名单」里粘四列：<br>学号、班级、姓名、性别</li>
+      <li><b>拍脸</b> —「📸 拍脸」开相机，<b>把脸填满画面中间的椭圆框</b>（框变绿就可以拍），倒数 3 秒自动拍；人多排队可以切「手动」自己按</li>
+      <li><b>计圈</b> —「🏁 计圈」把手机架在跑道边。先把「只认」选成本节要跑的班，「目标」填这节课跑几圈（填 0 就是不限）；再点「▶ 开始计圈」，剩下它自己来，下课点「■ 结束计圈」</li>
+      <li><b>导出</b> —「📤 数据」导出成绩表，顺手点一下「备份」。有人漏记就往上翻到「手动补圈」，点一下「＋」补一圈</li>
+    </ol>
+    <p class="hint">手机只有一个摄像头，<b>计圈的时候别切到别的页面</b>，也别锁屏。万一不小心切出去了，回来会自动重新打开相机接着识别。<br>所有名单和人脸都只存在这台手机里，不上传任何服务器。</p>
+    <button class="btn" id="btnHelpOk">知道了，开始用</button>
+  </div>
+</div>
+<!-- 重拍：先搜人，再确认 -->
+<div id="rtMask">
+  <div class="rtbox">
+    <h3>重拍谁的脸？</h3>
+    <input id="rtInput" type="text" inputmode="text" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false" placeholder="输姓名，或学号后六位（如 230101）">
+    <div id="rtList"></div>
+    <div id="rtConfirm">
+      <div class="rtcard">
+        <img id="rtPhoto" alt="">
+        <div>
+          <div class="rn" id="rtName">—</div>
+          <div class="rm" id="rtMeta">—</div>
+        </div>
+      </div>
+      <p class="hint">原来那张脸会一直留着，新脸拍成功才替换。没拍成，旧的照样能认。</p>
+      <div class="row">
+        <button class="btn" id="rtGo">就是这位，重拍</button>
+        <button class="btn sec" id="rtBack">不是，重选</button>
+      </div>
+    </div>
+    <p class="hint" id="rtEmpty" style="display:none">没搜到这个人。换个字试试，或者只输学号里的几个数字。</p>
+    <button class="btn sec" id="rtCancel" style="margin-top:10px">取消</button>
+  </div>
+</div>
+<p id="netlify-badge" style="text-align:center;font-size:11px;color:#98a2a2;padding:14px 12px 84px;line-height:1.7">
+  This site is powered by
+  <a href="https://www.netlify.com" target="_blank" rel="noopener" style="color:#3f8f7a;text-decoration:none;border-bottom:1px dotted #3f8f7a">Netlify</a>
+</p>
+<script src="./vendor/face-api.min.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
